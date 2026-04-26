@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAPRAS — AI Pokemon Red Player</title>
+  <style>
+    /* DESIGN.md tokens */
+    :root {
+      --bg: #111114;
+      --card-bg: #1e1010;
+      --card-border: rgba(220, 53, 69, 0.2);
+      --text: #e8e6e3;
+      --text-muted: #706c68;
+      --accent: #dc3545;
+      --accent-dim: rgba(220, 53, 69, 0.08);
+      --accent-glow: rgba(220, 53, 69, 0.35);
+      --accent2: #f0c030;
+      --accent2-dim: rgba(240, 192, 48, 0.12);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 80px 20px 60px;
+      background: linear-gradient(180deg, #1a1014 0%, var(--bg) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 30%, rgba(220,53,69,0.08) 0%, transparent 60%),
+        repeating-linear-gradient(
+          0deg, transparent, transparent 2px,
+          rgba(220,53,69,0.03) 2px, rgba(220,53,69,0.03) 4px
+        );
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 4px 16px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      margin-bottom: 20px;
+    }
+
+    .hero-logo {
+      margin: 0 auto 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: hero-logo-float 4s ease-in-out infinite;
+    }
+
+    .hero-logo img {
+      width: 420px;
+      height: 420px;
+      object-fit: contain;
+      filter:
+        drop-shadow(0 0 24px rgba(240, 192, 48, 0.4))
+        drop-shadow(0 0 48px rgba(220, 53, 69, 0.25));
+    }
+
+    @keyframes hero-logo-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .hero h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+      text-shadow: 0 0 30px rgba(220,53,69,0.4);
+    }
+
+    .hero h1 .yellow {
+      color: var(--accent2);
+      text-shadow: 0 0 30px rgba(240,192,48,0.4);
+    }
+
+    .hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Section */
+    section {
+      padding: 48px 0;
+    }
+
+    section h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent);
+      display: inline-block;
+    }
+
+    /* Architecture diagram */
+    .arch-diagram {
+      background: #150808;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 32px;
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      color: var(--accent);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Cards grid */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: var(--accent);
+    }
+
+    .card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    /* Steps */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .step {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .step-content h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .step-content p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .step-content code {
+      background: #150808;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--accent);
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 16px;
+      background: var(--card-bg);
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--card-border);
+      color: var(--text-muted);
+    }
+
+    td code {
+      background: #150808;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    /* Buttons row */
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .gb-btn {
+      display: inline-block;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 8px 20px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s;
+      cursor: default;
+    }
+
+    .gb-btn:hover {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 8px rgba(220,53,69,0.3);
+    }
+
+    /* Code block */
+    .code-block {
+      background: #150808;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      color: var(--text-muted);
+    }
+
+    .code-block .comment { color: #6a5a50; }
+    .code-block .cmd { color: var(--accent2); }
+
+    /* Tech stack */
+    .tech-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .tech-tag {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .tech-tag span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Timeline */
+    .timeline {
+      border-left: 2px solid var(--card-border);
+      padding-left: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .timeline-item {
+      position: relative;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -34px;
+      top: 6px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .timeline-item h3 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .timeline-item p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Source section */
+    .source-file {
+      margin-bottom: 24px;
+    }
+
+    .source-file-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .source-file-header h3 {
+      font-size: 1rem;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .source-file-header .file-path {
+      font-family: monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: #150808;
+      padding: 2px 10px;
+      border-radius: 4px;
+    }
+
+    .source-file p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .feature-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .feature-list li {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+    }
+
+    .feature-list li::before {
+      content: ">";
+      color: var(--accent);
+      font-family: monospace;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .mcp-config {
+      background: #150808;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: 0.82rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      color: var(--text-muted);
+      margin-top: 16px;
+    }
+
+    .mcp-config .key { color: #f8d030; }
+    .mcp-config .str { color: #e8a0a0; }
+
+    /* Pokemon Showcase */
+    .pokemon-showcase {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+
+    .pokemon-featured {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px 32px;
+      text-align: center;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      min-width: 140px;
+    }
+
+    .pokemon-featured:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(220, 53, 69, 0.2);
+    }
+
+    .pokemon-featured img {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 0 8px rgba(220, 53, 69, 0.3));
+    }
+
+    .pokemon-featured .poke-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+
+    .pokemon-featured .poke-type {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .pokemon-featured .poke-num {
+      font-family: monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Pokedex Grid */
+    .pokedex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .pokedex-cell {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+      transition: border-color 0.15s, transform 0.15s;
+      cursor: default;
+    }
+
+    .pokedex-cell:hover {
+      border-color: var(--accent);
+      transform: scale(1.1);
+      z-index: 1;
+    }
+
+    .pokedex-cell img {
+      width: 48px;
+      height: 48px;
+      image-rendering: pixelated;
+    }
+
+    .pokedex-cell .dex-num {
+      font-family: monospace;
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .pokedex-toggle {
+      display: inline-block;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 8px 24px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 16px;
+    }
+
+    .pokedex-toggle:hover {
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .pokedex-hidden { display: none; }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--card-border);
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* Language switcher */
+    .lang-switch {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+      display: flex;
+      gap: 4px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 4px;
+    }
+    .lang-switch a {
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .lang-switch a.active {
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .lang-switch a:not(.active):hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Language Switcher -->
+  <nav class="lang-switch">
+    <a href="index.html">JA</a>
+    <a href="index_en.html" class="active">EN</a>
+  </nav>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-logo">
+      <img src="images/lapras_clean.png" alt="LAPRAS logo" />
+    </div>
+    <div class="hero-badge">MCP Server for Pokemon × Claude</div>
+    <h1><span>LAPRAS</span></h1>
+    <p>Learns by itself. Navigates on its own.<br>An MCP Server where Claude Code autonomously plays Pokemon Red.</p>
+  </div>
+
+  <div class="container">
+
+    <!-- Pokemon Showcase -->
+    <section>
+      <h2>Featured Pokemon</h2>
+      <div class="pokemon-showcase" id="pokemon-showcase"></div>
+
+      <button class="pokedex-toggle" id="pokedex-toggle">Show All 151 Pokemon</button>
+      <div class="pokedex-hidden" id="pokedex-section">
+        <div class="pokedex-grid" id="pokedex-grid"></div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section>
+      <h2>Architecture</h2>
+      <div style="background: #150808; border: 1px solid var(--card-border); border-radius: 12px; padding: 32px; overflow-x: auto;">
+        <pre class="mermaid">
+graph LR
+    CC["Claude Code<br/>Screen Recognition + Decision"] -->|"stdio"| MCP["MCP Server<br/>gameboy_mcp_server.py"]
+    MCP -->|"TCP :9876"| EMU["emulator.py<br/>TCP Client"]
+    EMU -->|"TCP"| PB["pyboy_server.py<br/>PyBoy 60fps + SDL2"]
+    PB -->|"JSON"| EMU
+    PB -->|"mmap<br/>/tmp/pyboy_screen.shm"| API["game_state_api.py<br/>SSE Streaming"]
+    EMU -->|"Response"| MCP
+    MCP -->|"stdio"| CC
+
+    style CC fill:#1a0a0a,stroke:#f8d030,color:#f8d030
+    style MCP fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style EMU fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style PB fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style API fill:#3a1010,stroke:#e03030,color:#f0e8e0
+        </pre>
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-top: 16px; text-align: center;">
+          Claude loops autonomously — streaming reads screen directly via shared memory (mmap)
+        </p>
+      </div>
+    </section>
+
+    <!-- Boot Sequence -->
+    <section>
+      <h2>Boot Sequence</h2>
+      <p style="color: var(--text-muted); margin-bottom: 24px;">Boot sequence from Claude Code startup to gameplay. The PyBoy server runs as a separate process and connects via TCP.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3>Start PyBoy Server (Separate Process)</h3>
+            <p>Launch <code>pyboy_server.py</code> in a separate terminal. An SDL2 window opens and starts listening on TCP :9876.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3>Start Claude Code</h3>
+            <p>Opening Claude Code in this directory auto-detects <code>.mcp.json</code>. The MCP server starts as a child process.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3>load_rom → TCP Connection</h3>
+            <p>When Claude Code calls <code>load_rom</code>, <code>emulator.py</code> connects to <code>pyboy_server.py</code> via TCP. JP/EN is auto-detected from the ROM header.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h3>Gameplay Begins</h3>
+            <p>From here, operations flow through Claude Code → MCP (stdio) → TCP → PyBoy server. Real-time display via the SDL2 window.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h3>Stream Overlay (Optional)</h3>
+            <p><code>game_state_api.py</code> reads the screen directly from shared memory (mmap), then streams to the browser via SSE. Pokemon Red Theme in 16:9.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mermaid-wrap" style="margin-top: 32px; background: #150808; border: 1px solid var(--card-border); border-radius: 12px; padding: 32px; overflow-x: auto;">
+        <pre class="mermaid">
+graph TD
+    subgraph parent["Claude Code (Parent Process)"]
+        CC[Claude Code]
+    end
+
+    CC -->|"stdio (JSON-RPC)"| MCP
+    MCP -->|"stdio Response"| CC
+
+    subgraph child["Child Process: gameboy_mcp_server.py"]
+        MCP["FastMCP<br/>gameboy_mcp_server.py"]
+        MCP -->|"Function Call"| EMU["emulator.py<br/>(TCP Client)"]
+        EMU -->|"Response (JSON)"| MCP
+    end
+
+    EMU -->|"TCP :9876 Send Command"| SRV
+    SRV -->|"TCP Response (JSON)"| EMU
+
+    subgraph server["Separate Process: pyboy_server.py"]
+        SRV["PyBoy TCP Server<br/>PNG Generation → mmap"]
+        SRV --- PB["PyBoy Emulator<br/>60fps + SDL2 Display"]
+    end
+
+    SRV -->|"mmap<br/>/tmp/pyboy_screen.shm"| API
+
+    subgraph optional["Optional: game_state_api.py"]
+        API["FastAPI + SSE<br/>Stream Overlay"]
+    end
+
+    API -->|"Imports emulator.py<br/>Gets state via TCP :9876"| EMU2["emulator.py<br/>(Shared TCP Connection)"]
+    EMU2 -->|"TCP :9876"| SRV
+
+    CC -->|"Auto-accumulates movement experience"| NAV["nav_memory.py<br/>Self-Learning Nav"]
+    CC -->|"Records play experience"| MEM["CLAUDE.md / Memory<br/>Self-Improvement Rules"]
+
+    style parent fill:#1a0a0a,stroke:#e03030,stroke-width:2px,color:#f0e8e0
+    style child fill:#2a1010,stroke:#e03030,stroke-width:2px,color:#f0e8e0
+    style server fill:#2a1010,stroke:#f8d030,stroke-width:2px,color:#f0e8e0
+    style optional fill:#1a0a0a,stroke:#8a7a70,stroke-width:1px,stroke-dasharray:5,color:#f0e8e0
+    style CC fill:#3a1010,stroke:#f8d030,color:#f8d030
+    style MCP fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style EMU fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style SRV fill:#4a1515,stroke:#f8d030,color:#f8d030
+    style PB fill:#4a1515,stroke:#f8d030,color:#f8d030
+    style API fill:#2a1515,stroke:#8a7a70,color:#8a7a70
+    style EMU2 fill:#2a1515,stroke:#8a7a70,color:#8a7a70
+    style NAV fill:#1a2010,stroke:#48d848,color:#48d848
+    style MEM fill:#1a2010,stroke:#48d848,color:#48d848
+        </pre>
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-top: 16px; text-align: center;">
+          * Bidirectional arrows represent request/response flows / Green nodes represent self-improvement (map learning + rule accumulation)
+        </p>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section>
+      <h2>How it Works</h2>
+      <div class="cards">
+        <div class="card">
+          <h3>TCP Client/Server</h3>
+          <p>PyBoy runs as a separate process with an SDL2 window. The MCP server controls it remotely via TCP.</p>
+        </div>
+        <div class="card">
+          <h3>JP/EN Auto-Detect</h3>
+          <p>Auto-detects Japanese or English ROM from the header. Automatically switches character tables.</p>
+        </div>
+        <div class="card">
+          <h3>Auto Screen Return</h3>
+          <p>After button presses, waits for the specified wait_frames then auto-returns the screen. Cuts tool call count in half.</p>
+        </div>
+        <div class="card">
+          <h3>Separate Process</h3>
+          <p>PyBoy runs as a separate process at constant 60fps + SDL2 display. Loosely coupled with the MCP server via TCP.</p>
+        </div>
+        <div class="card">
+          <h3>Self-Improvement</h3>
+          <p>Movement experience is auto-learned by <code>nav_memory.py</code>. Gameplay know-how is recorded in CLAUDE.md / Memory for use in future plays.</p>
+        </div>
+        <div class="card">
+          <h3>Director Direct</h3>
+          <p>No LLM advisors needed. Director uses battle_calc + nav_memory + objective computation modules directly for all decisions.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Play Flow -->
+    <section>
+      <h2>Play Flow</h2>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h3>Load ROM</h3>
+            <p>Start the emulator with <code>load_rom("/path/to/pokemon_red.gb")</code></p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h3>Check State</h3>
+            <p>Get structured JSON with <code>get_game_state</code>. Understand the scene, coordinates, and party</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h3>Execute Actions</h3>
+            <p>Use <code>press_button</code> for step-by-step control, <code>do_action</code> for walking/text. Battles are handled one press at a time</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h3>Decide & Repeat</h3>
+            <p>Analyze the returned screen/JSON to decide the next action. Autonomously loops steps 2-4</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h3>Self-Learning</h3>
+            <p>Movement successes and failures are auto-recorded by <code>nav_memory.py</code>. Learns walls, dead ends, and map transitions for shortest routes next time</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MCP Tools -->
+    <section>
+      <h2>MCP Tools</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>Args</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>press_button</code></td><td><code>button</code>, <code>wait_frames</code>, <code>include_image</code></td><td>Press a button. Returns JSON by default, include_image=true for screen</td></tr>
+            <tr><td><code>press_buttons</code></td><td><code>buttons</code>, <code>interval_ms</code>, <code>wait_frames</code></td><td>Sequential button input, returns screen after last press</td></tr>
+            <tr><td><code>hold_button</code></td><td><code>button</code>, <code>frames</code>, <code>wait_frames</code></td><td>Hold button then return screen</td></tr>
+            <tr><td><code>wait</code></td><td><code>seconds</code></td><td>Wait specified seconds then return screen</td></tr>
+            <tr><td><code>get_game_state</code></td><td>-</td><td>Structured JSON (scene / player / party / battle)</td></tr>
+            <tr><td><code>get_collision_map</code></td><td>-</td><td>Collision map (9x10) + player direction + NPC + door positions</td></tr>
+            <tr><td><code>get_wide_map</code></td><td>-</td><td>Full map walkability (tri-state: 2=confirmed walkable, 0=wall, -1=unknown) + grass grid</td></tr>
+            <tr><td><code>press_button_fast</code></td><td><code>button</code>, <code>wait_frames</code></td><td>Button press + JSON state (no image)</td></tr>
+            <tr><td><code>press_buttons_fast</code></td><td><code>buttons</code>, <code>interval_ms</code></td><td>Sequential input + JSON state (no image)</td></tr>
+            <!-- battle_turn removed: battles handled step-by-step via press_button -->
+            <tr><td><code>do_action</code></td><td><code>action</code>, <code>count</code>, <code>direction</code></td><td>Batch walk or text advance. Interrupts on encounter/map transition</td></tr>
+            <tr><td><code>navigate_to</code></td><td><code>target_x</code>, <code>target_y</code>, <code>target_map_id</code></td><td>Self-learning nav auto-moves to destination</td></tr>
+            <tr><td><code>navigate_smart</code></td><td><code>target_type</code>, <code>direction</code>, <code>target_map_id</code></td><td>Intent-based movement (exit/explore/transition/grass)</td></tr>
+            <tr><td><code>load_rom</code></td><td><code>rom_path</code>, <code>headless</code></td><td>Load ROM and start emulator</td></tr>
+            <tr><td><code>quit_emulator</code></td><td>-</td><td>Stop emulator (with save)</td></tr>
+            <tr><td><code>say</code></td><td><code>text</code></td><td>Display Claude's live commentary on the overlay</td></tr>
+            <tr><td><code>get_emulator_info</code></td><td>-</td><td>Check emulator status</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Multi-Agent Architecture -->
+    <section>
+      <h2>Director Direct Architecture</h2>
+      <p style="color: var(--text-muted); margin-bottom: 24px;">No LLM advisors. The Director uses computation modules directly for all decisions.</p>
+
+      <div style="background: #150808; border: 1px solid var(--card-border); border-radius: 12px; padding: 32px; overflow-x: auto;">
+        <pre class="mermaid">
+graph TD
+    DIR["Director<br/>Claude Code Opus<br/>MCP Control + All Decisions"] -->|"MCP stdio"| MCP["gameboy_mcp_server.py"]
+
+    BC["battle_calc.py<br/>Type Matchup + Damage Estimation"] -->|"Pre-computed Data"| DIR
+    NM["nav_memory.py<br/>Self-learning Map Knowledge"] -->|"Walk History + Grass Tiles"| DIR
+    NA["nav_analyst.py<br/>Real-time Analysis"] -->|"Auto-runs Every Step"| DIR
+    OBJ["objective.py<br/>Goal Management"] -->|"Progress Tracking"| DIR
+
+    style DIR fill:#3a1010,stroke:#f8d030,color:#f8d030
+    style MCP fill:#3a1010,stroke:#e03030,color:#f0e8e0
+    style BC fill:#1a2010,stroke:#48d848,color:#48d848
+    style NM fill:#1a2010,stroke:#48d848,color:#48d848
+    style NA fill:#1a2010,stroke:#48d848,color:#48d848
+    style OBJ fill:#1a2010,stroke:#48d848,color:#48d848
+        </pre>
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-top: 16px; text-align: center;">
+          No LLM advisors needed. Director reads battle_calc + nav_memory + objective results directly.
+        </p>
+      </div>
+
+      <div class="cards" style="margin-top: 24px;">
+        <div class="card">
+          <h3>🎮 Director</h3>
+          <p>The Claude Code session controls the game via MCP. Uses battle_calc, nav_memory, and objective directly for all decisions.</p>
+        </div>
+        <div class="card">
+          <h3>📊 battle_calc.py</h3>
+          <p>Gen1 type matchup table (15x15), all 165 moves, type data for 151 species. Pre-computes STAB and damage % for Director's move selection.</p>
+        </div>
+        <div class="card">
+          <h3>🗺️ nav_memory.py</h3>
+          <p>Auto-accumulates walls, transitions, and grass tiles during play. Provides collision_cache for wide_map and encounter-based grass detection.</p>
+        </div>
+        <div class="card">
+          <h3>📡 nav_analyst.py</h3>
+          <p>Runs real-time analysis automatically on every do_action. Detects frontiers, exits, and movement loops.</p>
+        </div>
+        <div class="card">
+          <h3>🎯 objective.py</h3>
+          <p>Goal setting, progress tracking, and review triggers. Manages grind/gym/heal/explore/story goal types.</p>
+        </div>
+        <div class="card">
+          <h3>🔧 collision_map.py</h3>
+          <p>Collision map generation, A* pathfinder, wide_map construction. Tri-state system (confirmed/wall/unknown) lets A* traverse unexplored areas.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Buttons & Timing -->
+    <section>
+      <h2>Buttons</h2>
+      <div class="button-row">
+        <div class="gb-btn">A</div>
+        <div class="gb-btn">B</div>
+        <div class="gb-btn">Start</div>
+        <div class="gb-btn">Select</div>
+        <div class="gb-btn">Up</div>
+        <div class="gb-btn">Down</div>
+        <div class="gb-btn">Left</div>
+        <div class="gb-btn">Right</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>wait_frames Guide</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Scene</th><th>wait_frames</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Menu select</td><td>10 (default)</td><td>~0.17s</td></tr>
+            <tr><td>Text advance</td><td>20</td><td>~0.33s</td></tr>
+            <tr><td>Character move</td><td>15</td><td>~0.25s</td></tr>
+            <tr><td>Screen transition</td><td>30-60</td><td>~0.5-1s</td></tr>
+            <tr><td>Battle animation</td><td>60-180</td><td>~1-3s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Setup -->
+    <section>
+      <h2>Setup</h2>
+      <div class="code-block">
+<span class="comment"># Python environment</span>
+<span class="cmd">python3 -m venv .venv</span>
+<span class="cmd">.venv/bin/pip install -r requirements.txt</span>
+
+<span class="comment"># Start Claude Code in this directory</span>
+<span class="comment"># .mcp.json auto-connects the gameboy MCP server</span>
+
+<span class="comment"># Give Claude an instruction</span>
+<span class="comment"># e.g. "Load Pokemon Red and play it"</span>
+      </div>
+    </section>
+
+    <!-- Tech Stack -->
+    <section>
+      <h2>Tech Stack</h2>
+      <div class="tech-list">
+        <div class="tech-tag">Python 3.10+<span>Runtime</span></div>
+        <div class="tech-tag">PyBoy 2.7.0<span>GB/GBC Emulator</span></div>
+        <div class="tech-tag">MCP SDK 1.26+<span>Claude Code Protocol</span></div>
+        <div class="tech-tag">Pillow 10+<span>Image Processing</span></div>
+      </div>
+    </section>
+
+    <!-- MCP Server Implementation -->
+    <section>
+      <h2>MCP Server Implementation</h2>
+
+      <!-- .mcp.json -->
+      <div class="source-file">
+        <div class="source-file-header">
+          <h3>MCP Configuration</h3>
+          <span class="file-path">.mcp.json</span>
+        </div>
+        <p>When Claude Code starts in this directory, the MCP server auto-connects with the following configuration.</p>
+        <div class="mcp-config">{
+  <span class="key">"mcpServers"</span>: {
+    <span class="key">"gameboy"</span>: {
+      <span class="key">"command"</span>: <span class="str">".venv/bin/python3"</span>,
+      <span class="key">"args"</span>: [<span class="str">"src/gameboy_mcp_server.py"</span>],
+      <span class="key">"env"</span>: { <span class="key">"PYTHONPATH"</span>: <span class="str">"src"</span> }
+    }
+  }
+}</div>
+      </div>
+
+      <!-- gameboy_mcp_server.py -->
+      <div class="source-file" style="margin-top: 32px;">
+        <div class="source-file-header">
+          <h3>gameboy_mcp_server.py</h3>
+          <span class="file-path">src/gameboy_mcp_server.py</span>
+        </div>
+        <p>The MCP server core built with FastMCP. Exposes all 16 tools and communicates via stdio transport.</p>
+        <div class="cards">
+          <div class="card">
+            <h3>Button Tools (4)</h3>
+            <ul class="feature-list">
+              <li><code>press_button</code> — Button press (JSON by default, image optional)</li>
+              <li><code>press_buttons</code> — Sequential input, returns screen after last press</li>
+              <li><code>hold_button</code> — Hold + return screen after release</li>
+              <li><code>wait</code> — Wait specified seconds + return screen</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>State Tools (4)</h3>
+            <ul class="feature-list">
+              <li><code>get_game_state</code> — Structured JSON (scene/party/battle)</li>
+              <li><code>get_collision_map</code> — Collision map + NPC positions</li>
+              <li><code>press_button_fast</code> — Button press + JSON state</li>
+              <li><code>press_buttons_fast</code> — Sequential input + JSON state</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Composite Tools (2)</h3>
+            <ul class="feature-list">
+              <li><code>do_action</code> — Batch walk and text advance</li>
+              <li><code>navigate_to</code> — Self-learning nav auto-move</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Lifecycle & Utility (4)</h3>
+            <ul class="feature-list">
+              <li><code>load_rom</code> — Load ROM + start emulator</li>
+              <li><code>quit_emulator</code> — Stop with save</li>
+              <li><code>get_emulator_info</code> — Runtime status and cartridge info</li>
+              <li><code>say</code> — Display Claude's live commentary on overlay</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- collision_map.py -->
+      <div class="source-file" style="margin-top: 32px;">
+        <div class="source-file-header">
+          <h3>collision_map.py</h3>
+          <span class="file-path">src/collision_map.py</span>
+        </div>
+        <p>Screen collision map (9x10) + full map wide_map construction + A* pathfinder.</p>
+        <ul class="feature-list">
+          <li>Screen: 18x20 tile map downsampled to 9x10 grid</li>
+          <li>wide_map: tri-state (2=walkable, 0=wall, -1=unknown), A* traverses unknown at cost 3</li>
+          <li>collision_cache: persisted to nav_memory.json, survives server restarts</li>
+          <li>Grass grid: generated from nav_memory encounter history</li>
+          <li>A* algorithm finds shortest path avoiding walls and NPCs</li>
+          <li>Tile-pair collision table handles ledge (one-way drop) traversal</li>
+          <li>Dynamic collision updates that treat NPCs as obstacles</li>
+          <li>ASCII map display (█=wall, ·=path, S=NPC, ↓=player)</li>
+        </ul>
+      </div>
+
+      <!-- battle_calc.py -->
+      <div class="source-file" style="margin-top: 32px;">
+        <div class="source-file-header">
+          <h3>battle_calc.py</h3>
+          <span class="file-path">src/battle_calc.py</span>
+        </div>
+        <p>Gen1 battle calculation engine. Provides type matchups, move data, and damage estimation, passing pre-computed data to the Battle Advisor.</p>
+        <ul class="feature-list">
+          <li>Gen1 type matchup table (15x15) — accurately calculates neutral/resist/immune/super effective</li>
+          <li>Database of all 165 moves (type, power, accuracy, physical/special/status)</li>
+          <li>Type data for all 151 species (single type and dual type)</li>
+          <li><code>enrich_battle_context()</code> — batch computes matchup labels, damage %, STAB checks, and defensive matchups for switch candidates</li>
+          <li>Special handling for fixed-damage moves (Sonic Boom, Dragon Rage, etc.) and OHKO moves</li>
+        </ul>
+      </div>
+
+      <!-- agent_log.py -->
+      <div class="source-file" style="margin-top: 32px;">
+        <div class="source-file-header">
+          <h3>agent_log.py</h3>
+          <span class="file-path">src/agent_log.py</span>
+        </div>
+        <p>Director state tracking. Displays real-time status on the overlay.</p>
+        <ul class="feature-list">
+          <li>Director lifecycle management (IDLE → THINKING → DONE → IDLE)</li>
+          <li>Timeouts: auto-revert to IDLE after 60s THINKING / 10s DONE</li>
+          <li>SSE <code>agents</code> event pushes only on state changes</li>
+        </ul>
+      </div>
+
+      <!-- emulator.py -->
+      <div class="source-file" style="margin-top: 32px;">
+        <div class="source-file-header">
+          <h3>emulator.py</h3>
+          <span class="file-path">src/emulator.py</span>
+        </div>
+        <p>PyBoy TCP client. Connects to pyboy_server.py to control the emulator.</p>
+        <ul class="feature-list">
+          <li>Singleton <code>PyBoy</code> instance with <code>threading.Lock</code> for mutual exclusion</li>
+          <li>Background thread runs <code>_tick_loop</code> at 60fps for frame advancement</li>
+          <li><code>get_screen_bytes</code> — PIL Image → JPEG bytes conversion (for MCP). Streaming reads PNG directly via mmap</li>
+          <li><code>press_button</code> — button press → sleep for <code>wait_frames/60</code> seconds → return screen</li>
+          <li><code>press_button_hold</code> — press → hold → release → return screen</li>
+          <li>ROM path validation: only <code>.gb</code> / <code>.gbc</code> allowed, resolved via <code>os.path.realpath</code></li>
+          <li>Window mode: selectable between SDL2 (GUI) and null (headless)</li>
+        </ul>
+      </div>
+
+    </section>
+
+    <!-- Target Game -->
+    <section>
+      <h2>Target Game</h2>
+      <div class="card" style="max-width: 400px;">
+        <h3>Pokemon Red / Blue (Gen1)</h3>
+        <p>Both Red and Blue versions supported. Turn-based battle + map navigation pairs well with MCP control.</p>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section>
+      <h2>History</h2>
+      <div class="timeline">
+        <div class="timeline-item">
+          <h3>v1 - 2026/03/29</h3>
+          <p>Initial implementation with screencapture + Anthropic API loop approach</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v2 - 2026/03/31</h3>
+          <p>Full rewrite to PyBoy + MCP server approach. Auto screen return via wait_frames</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v2.1 - 2026/04/04</h3>
+          <p>Removed dashboard, removed get_screen, added project intro HTML</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3 - 2026/04/04</h3>
+          <p>Scene detection (8 scenes), composite tools (do_action), 165 move name table, stream overlay (Pokemon Red Theme, anime.js), action log, PokeAPI sprite integration</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.1 - 2026/04/04</h3>
+          <p>TCP client/server separation (SDL2 window display support), Japanese ROM auto-detection, hiragana character table added, fixed scene detection false positives at game start</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.2 - 2026/04/05</h3>
+          <p>Button input fix (button_press/release method), full _INTERNAL_TO_DEX fix, map navigation data (map_data.py), stream overlay JSON display, scene detection battle priority, do_action encounter interrupt detection, viewer UI redesign (Pokemon Red Theme), first test play completed (Pallet Town → Viridian City → Pokedex obtained)</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.3 - 2026/04/06</h3>
+          <p>Collision map & A* pathfinder implementation (auto wall detour), A* detour integrated into navigate_to (_walk_toward auto-finds detour on wall detection), Route 1 cleared → arrived at Viridian City, Charmander Lv.9 (learned Ember)</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.4 - 2026/04/07</h3>
+          <p>Stream overlay speedup — replaced screen transfer from TCP to <strong>shared memory (mmap)</strong>, ~60x latency improvement. RGBA→RGB conversion fix, PNG format adoption eliminated artifacts. Scanline CSS disabled (H.264 moire countermeasure), player name display added. Audio stability confirmed</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.5 - 2026/04/07</h3>
+          <p>Token efficiency & TCP optimization — <strong>bulk read</strong> reduced TCP calls from 40-60 to 1-2, collision_map separation (saving 300-400 tokens per call), do_action(walk) per-step check removed (scene byte only), press_button image made optional, state cache layer added. ~95% token reduction for 20-step walks</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.6 - 2026/04/07</h3>
+          <p>Self-learning navigation (nav_memory.py), map transition detection added (auto-wait on building entry/exit in do_action/navigate_to), Pokemon Center exit coordinate fix</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v3.7 - 2026/04/07</h3>
+          <p>Project cleanup — CLAUDE.md reduced by 65% (removed duplicate MCP tool listings), rule files consolidated from 10 to 4 (69% reduction), memory files organized, map_data.py removed (fully migrated to nav_memory.py), dead code detection, README.md updated</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v4.0 - 2026/04/07</h3>
+          <p><strong>Multi-agent gameplay</strong> — Implemented Director+Advisor architecture. battle_calc.py (Gen1 type matchup table 15x15, all 165 moves, 151 species types, damage estimation), 4 advisors (Battle/Nav/Strategist/Map Analyst), agent state visualization (agent_log.py → overlay AGENTS panel), Claude live commentary MCP tool (say), collision_map AI LOG display, session event log, 137 tests all passing</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v4.1 - 2026/04/07</h3>
+          <p><strong>Wide map & overlay improvements</strong> — Added get_wide_map MCP tool (reads full-map collision data), compacted overlay right panel (reduced font, sprite, padding sizes), fully removed Bookmark feature, fixed Director state to immutable composition, verified multi-agent operation (Navigation/Strategist/Map Analyst parallel launch confirmed)</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v4.2 - 2026/04/07</h3>
+          <p><strong>Map Analyst removal & DESIGN.md</strong> — Replaced Map Analyst agent with <code>nav_memory.get_exploration_stats()</code> (saves one Haiku call per cycle), exploration_stats fed directly to Navigation Advisor and Strategist, introduced DESIGN.md for unified design tokens, added English index_en.html</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v4.3 - 2026/04/08</h3>
+          <p><strong>Grass detection fix & autonomous loop</strong> — Fixed cave tiles being misidentified as grass, separated JP/EN detection logic, door display (collision map D marker), autonomous game loop (objective.py for goal management & Strategist auto-trigger), semantic navigation (smart_nav.py for intent-based movement), CLAUDE.md compressed by 52%</p>
+        </div>
+        <div class="timeline-item" style="border-left-color: var(--accent2); background: var(--accent2-dim);">
+          <h3 style="color: var(--accent2);">v1.0.0 - 2026/04/09 🎉</h3>
+          <p><strong>First official release</strong> — Director-direct architecture (removed LLM advisors, battle_calc + nav_memory + objective handle all decisions within the Director). nav_analyst.py (real-time map analysis on every do_action), capture parameter fully removed from press_button. Demonstrated autonomous play: Viridian Forest → Pewter City, Pokemon Center healing, wild battle auto-handling.</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v1.0.1 - 2026/04/13</h3>
+          <p><strong>Map data bug fix & code cleanup</strong> — Fixed JP/EN map data parsing. Introduced two-layer wide_map fallback (collision_cache + border block comparison). Grass grid now based on nav_memory encounter history. Dead code removal.</p>
+        </div>
+        <div class="timeline-item" style="border-left-color: var(--accent2); background: var(--accent2-dim);">
+          <h3 style="color: var(--accent2);">v2.0.0 - 2026/04/14 — LAPRAS 🌊</h3>
+          <p><strong>Navigation overhaul (P0-P6) & project renamed to "LAPRAS"</strong> — Tri-state wide_map (unknown≠wall, A* traverses unexplored at cost 3). Collision detection accuracy improved to 100%. collision_cache persisted to nav_memory.json (survives restarts). no_progress threshold 4→12 (persevere in mazes). Frontier limit removed + diversity scoring. HP safety check (faint prevention). Warp pre-recording on map transitions. PyBoy headless mode for parallel testing. 8 concurrent Claude Code Agent() investigations discovered and implemented all improvements. Refactored: unified JP/EN detection, removed redundant TCP calls, extracted tri-state constants.</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v2.0.1 - 2026/04/16</h3>
+          <p><strong>Navigation coordinate fix & door avoidance</strong> — Unified warp/player coordinate systems, added //2 grid conversion to A* targets (navigate_to now reaches short-distance targets accurately). Added door avoidance to find_path (prevents navigate_to from entering buildings mid-route). Removed aggressive collision_cache mass-invalidation on stuck (preserves high-accuracy cache data). Adaptive waypoint selection on wall hits (references further wide_map waypoints as no_progress increases, enabling building detours). Dynamic tileset-aware collision detection for greater accuracy. Added mark_wall/set_speed commands to pyboy_server.</p>
+        </div>
+        <div class="timeline-item">
+          <h3>v2.0.2 - 2026/04/17</h3>
+          <p><strong>Ledge direction check & door avoidance unification</strong> — Added movement direction check to ledge (one-way tile) detection: south jumps allowed, north climbing blocked. Unified door avoidance goal exclusion across all A* calls in navigate_to (waypoint and screen-edge goals no longer blocked when coinciding with door positions). Extracted _DIR_BLK to module-level constant. Beat Pewter City Gym (Brock) with 2 HP remaining, earned Boulder Badge.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    LAPRAS
+  </footer>
+
+  <script>
+    (function() {
+      const SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+
+      const FEATURED = [
+        { id: 1, name: 'Bulbasaur', type: 'Grass / Poison', en: 'Bulbasaur' },
+        { id: 4, name: 'Charmander', type: 'Fire', en: 'Charmander' },
+        { id: 7, name: 'Squirtle', type: 'Water', en: 'Squirtle' },
+        { id: 25, name: 'Pikachu', type: 'Electric', en: 'Pikachu' },
+        { id: 150, name: 'Mewtwo', type: 'Psychic', en: 'Mewtwo' },
+        { id: 6, name: 'Charizard', type: 'Fire / Flying', en: 'Charizard' },
+      ];
+
+      const showcase = document.getElementById('pokemon-showcase');
+      FEATURED.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'pokemon-featured';
+        card.innerHTML =
+          '<img src="' + SPRITE_BASE + '/' + p.id + '.png" alt="' + p.en + '" loading="lazy">' +
+          '<div class="poke-name">' + p.name + '</div>' +
+          '<div class="poke-type">' + p.type + '</div>' +
+          '<div class="poke-num">No.' + String(p.id).padStart(3, '0') + '</div>';
+        showcase.appendChild(card);
+      });
+
+      var pokedexLoaded = false;
+      var toggleBtn = document.getElementById('pokedex-toggle');
+      var pokedexSection = document.getElementById('pokedex-section');
+
+      toggleBtn.addEventListener('click', function() {
+        var isHidden = pokedexSection.classList.contains('pokedex-hidden');
+        if (isHidden) {
+          pokedexSection.classList.remove('pokedex-hidden');
+          toggleBtn.textContent = 'Hide Pokedex';
+          if (!pokedexLoaded) {
+            loadPokedex();
+            pokedexLoaded = true;
+          }
+        } else {
+          pokedexSection.classList.add('pokedex-hidden');
+          toggleBtn.textContent = 'Show All 151 Pokemon';
+        }
+      });
+
+      function loadPokedex() {
+        var grid = document.getElementById('pokedex-grid');
+        for (var i = 1; i <= 151; i++) {
+          var cell = document.createElement('div');
+          cell.className = 'pokedex-cell';
+          cell.innerHTML =
+            '<img src="' + SPRITE_BASE + '/' + i + '.png" alt="#' + i + '" loading="lazy">' +
+            '<span class="dex-num">#' + String(i).padStart(3, '0') + '</span>';
+          grid.appendChild(cell);
+        }
+      }
+    })();
+  </script>
+
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      themeVariables: {
+        darkMode: true,
+        background: '#150808',
+        primaryColor: '#3a1010',
+        primaryTextColor: '#f0e8e0',
+        primaryBorderColor: '#e03030',
+        lineColor: '#e03030',
+        secondaryColor: '#2a1010',
+        tertiaryColor: '#1a0a0a',
+      },
+    });
+  </script>
+</body>
+</html>
